@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#C8102E">
+  <title>舞狮逃年 · 春节 H5 跑酷</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23C8102E' stroke='%23F5C542' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='34' fill='%23F5C542' font-family='sans-serif' font-weight='bold'%3E狮%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="舞狮逃年游戏画面"></canvas>
+
+  <div id="overlay">
+    <!-- ① 标题页 -->
+    <section id="screen-title">
+      <div class="title-top-bar">
+        <button id="btn-mute" class="btn btn-icon btn-mute" type="button" aria-label="静音">🔊</button>
+      </div>
+      <h1 class="game-logo">舞 狮 逃 年</h1>
+      <p class="game-subtitle">—— 大年初一踩桩狂奔 · 别让年兽咬到狮尾 ——</p>
+      <div id="title-best" class="best-pill">历史最佳：暂无</div>
+      <button id="btn-start" class="btn btn-primary" type="button" aria-label="开始奔跑">开 始 奔 跑</button>
+      <div class="controls-tip">点一下 / 空格 跳 · 按住跳更高 · 空中再点二段跳 · 下滑 / ↓ 键 滑铲</div>
+    </section>
+
+    <!-- ② 游戏中 HUD -->
+    <div id="hud" hidden>
+      <div class="hud-left">
+        <div id="hud-distance">0 米</div>
+        <div id="hud-best">最佳 0 米</div>
+      </div>
+
+      <div class="hud-center">
+        <div id="hud-danger" aria-label="安全灯笼危险条">
+          <span class="lantern-slot is-lit">🏮</span>
+          <span class="lantern-slot is-lit">🏮</span>
+          <span class="lantern-slot is-lit">🏮</span>
+        </div>
+        <div id="hud-dash" hidden>
+          <span class="dash-label">狮王冲刺</span>
+          <div class="dash-track">
+            <div id="hud-dash-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-pause" class="btn btn-icon" type="button" aria-label="暂停游戏">⏸</button>
+        <button class="btn btn-icon btn-mute" type="button" aria-label="静音">🔊</button>
+      </div>
+
+      <div id="hud-guide" hidden></div>
+    </div>
+
+    <!-- 倒计时与场景名飘字 -->
+    <div id="countdown-banner" hidden></div>
+    <div id="scene-name" hidden></div>
+
+    <!-- ③ 暂停覆盖层 -->
+    <section id="screen-pause" class="modal-backdrop" hidden>
+      <div class="card">
+        <h2>暂 停 中</h2>
+        <p id="pause-stats" class="card-sub">当前：0 米 ｜ 历史最佳：0 米</p>
+        <div class="card-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button" aria-label="继续奔跑">继续奔跑</button>
+          <button id="btn-restart" class="btn btn-secondary" type="button" aria-label="重新开始">重新开始</button>
+          <button id="btn-title" class="btn btn-text" type="button" aria-label="返回标题">返回标题</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 复活弹窗 -->
+    <section id="modal-revive" class="modal-backdrop" hidden>
+      <div class="card">
+        <h2>年兽咬住了狮尾！</h2>
+        <p class="card-sub">本局还可免费续命 1 次，炸退年兽继续跑</p>
+        <div class="revive-timer-wrap">
+          <div class="revive-ring-box">
+            <svg width="72" height="72" viewBox="0 0 72 72">
+              <circle cx="36" cy="36" r="26" fill="none" stroke="rgba(200,16,46,0.18)" stroke-width="6"></circle>
+              <circle id="revive-ring-fg" cx="36" cy="36" r="26" fill="none" stroke="#C8102E" stroke-width="6" stroke-linecap="round"></circle>
+            </svg>
+            <span id="revive-sec">5</span>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button id="btn-revive" class="btn btn-primary" type="button" aria-label="炸一串鞭炮继续跑">炸一串鞭炮，继续跑！</button>
+          <button id="btn-giveup" class="btn btn-text" type="button" aria-label="放弃复活看战报">算了，看战报</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑤ 结算战报 -->
+    <section id="screen-result" class="modal-backdrop" hidden>
+      <div class="card result-card">
+        <div id="res-new-best" class="new-best-badge" hidden>★ 新 纪 录 ★</div>
+        <div id="res-distance">0 米</div>
+        <div id="res-title">称号：狮童初出村</div>
+
+        <div class="result-stats-grid">
+          <div class="stat-box">
+            <div id="res-score" class="stat-val">0</div>
+            <div class="stat-lbl">福气分</div>
+          </div>
+          <div class="stat-box">
+            <div id="res-fu" class="stat-val">0</div>
+            <div class="stat-lbl">福字</div>
+          </div>
+          <div class="stat-box">
+            <div id="res-hongbao" class="stat-val">0</div>
+            <div class="stat-lbl">红包</div>
+          </div>
+          <div class="stat-box">
+            <div id="res-smash" class="stat-val">0</div>
+            <div class="stat-lbl">冲刺撞碎</div>
+          </div>
+        </div>
+
+        <div class="result-btn-row">
+          <button id="btn-save-report" class="btn btn-secondary" type="button" aria-label="保存战报图">保存战报图</button>
+          <button id="btn-copy-text" class="btn btn-secondary" type="button" aria-label="复制分享文案">复制分享文案</button>
+        </div>
+        <div class="card-actions">
+          <button id="btn-retry" class="btn btn-primary" type="button" aria-label="再来一局">再 来 一 局</button>
+          <button id="btn-result-title" class="btn btn-text" type="button" aria-label="返回标题">返回标题</button>
+        </div>
+        <div id="res-best" class="result-best-line">历史最佳：0 米 ｜ 最高福气分：0</div>
+      </div>
+    </section>
+
+    <div id="toast" hidden></div>
+  </div>
+
+  <!-- ⑥ 竖屏提示层（仅移动端竖屏显示） -->
+  <div id="overlay-rotate" hidden>
+    <div class="rotate-icon">📱</div>
+    <h2>请把手机横过来</h2>
+    <p>横屏 16:9 视野更广，舞狮更好玩！</p>
+    <button id="btn-rotate-continue" class="btn btn-text" type="button" aria-label="就竖着玩">就竖着玩</button>
+  </div>
+
+  <!-- 移动端长按保存战报预览 -->
+  <div id="poster-preview" hidden>
+    <img id="poster-img" alt="舞狮逃年战报图">
+    <div class="poster-tip">长按上方图片即可保存到相册</div>
+    <button id="btn-poster-close" class="btn btn-secondary" type="button" aria-label="关闭战报预览" style="padding:10px 28px;font-size:18px;">关闭</button>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
